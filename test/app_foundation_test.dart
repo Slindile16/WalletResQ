@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,16 +10,28 @@ import 'package:walletresq/core/theme/app_semantic_colors.dart';
 import 'package:walletresq/core/theme/app_theme.dart';
 import 'package:walletresq/core/theme/app_typography.dart';
 import 'package:walletresq/core/theme/theme_mode_provider.dart';
+import 'package:walletresq/features/splash/application/app_startup_provider.dart';
 import 'package:walletresq/features/splash/presentation/splash_screen.dart';
 
 void main() {
   testWidgets('WalletResQApp renders SplashScreen via GoRouter', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: WalletResQApp()));
+    final startupCompleter = Completer<void>();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appStartupProvider.overrideWith((ref) => startupCompleter.future),
+        ],
+        child: const WalletResQApp(),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(SplashScreen), findsOneWidget);
+    startupCompleter.complete();
+    await tester.pump();
   });
 
   testWidgets('themeModeProvider switches between light and dark modes', (

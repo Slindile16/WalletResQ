@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_branding.dart';
+import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../application/app_startup_provider.dart';
@@ -84,8 +86,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       return;
     }
     _hasNavigated = true;
-    // The next route (Welcome / Onboarding or Home) will be wired here
-    // once Phase 2's Welcome screen is implemented.
+    context.go(AppRoutes.welcome);
   }
 
   @override

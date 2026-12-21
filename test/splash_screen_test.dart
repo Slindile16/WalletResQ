@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:walletresq/app/walletresq_app.dart';
 import 'package:walletresq/core/constants/app_branding.dart';
 import 'package:walletresq/core/theme/app_colors.dart';
+import 'package:walletresq/features/onboarding/presentation/welcome_screen.dart';
 import 'package:walletresq/features/splash/application/app_startup_provider.dart';
 import 'package:walletresq/features/splash/presentation/splash_screen.dart';
 import 'package:walletresq/features/splash/presentation/widgets/gold_shimmer_loader.dart';
@@ -70,7 +71,9 @@ void main() {
 
       startupCompleter.complete();
       await tester.pump();
-      expect(find.byType(SplashScreen), findsOneWidget);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(WelcomeScreen), findsOneWidget);
     },
   );
 
@@ -165,7 +168,7 @@ void main() {
     expect(logoFadeWrapper, findsNothing);
 
     startupCompleter.complete();
-    await tester.pump();
-    expect(find.byType(SplashScreen), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeScreen), findsOneWidget);
   });
 }
