@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../shared/widgets/route_placeholder_screen.dart';
@@ -9,11 +10,12 @@ abstract final class AppRoutes {
   static const String splash = '/';
   static const String welcome = '/welcome';
   static const String onboarding = '/onboarding';
+  static const String createAccount = '/create-account';
   static const String signIn = '/sign-in';
 }
 
 /// Simple root router provider. Feature routes will be added incrementally
-/// as onboarding, authentication, and main app shells are built.
+/// as authentication and main app shells are built.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
@@ -31,9 +33,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         name: 'onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.createAccount,
+        name: 'createAccount',
         builder: (context, state) => const RoutePlaceholderScreen(
-          title: 'Onboarding',
-          message: 'The four-slide onboarding flow will be implemented in the next Phase 2 milestone.',
+          title: 'Create account',
+          message: 'Account creation will be implemented in the next Phase 2 milestone.',
         ),
       ),
       GoRoute(
