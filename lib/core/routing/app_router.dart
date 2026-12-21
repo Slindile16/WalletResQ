@@ -10,7 +10,7 @@ abstract final class AppRoutes {
 /// Simple root router provider. Feature routes will be added incrementally
 /// as splash, onboarding, authentication, and main app shells are built.
 final appRouterProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: AppRoutes.foundation,
     routes: [
       GoRoute(
@@ -20,4 +20,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });
