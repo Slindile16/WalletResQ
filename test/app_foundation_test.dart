@@ -8,18 +8,16 @@ import 'package:walletresq/core/theme/app_semantic_colors.dart';
 import 'package:walletresq/core/theme/app_theme.dart';
 import 'package:walletresq/core/theme/app_typography.dart';
 import 'package:walletresq/core/theme/theme_mode_provider.dart';
+import 'package:walletresq/features/splash/presentation/splash_screen.dart';
 
 void main() {
-  testWidgets('WalletResQApp renders foundation screen via GoRouter', (
+  testWidgets('WalletResQApp renders SplashScreen via GoRouter', (
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: WalletResQApp()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text(AppBranding.appName), findsOneWidget);
-    expect(find.text(AppBranding.philosophyDisplay), findsOneWidget);
-    expect(find.text(AppBranding.tagline), findsOneWidget);
-    expect(find.text('Phase 1 Foundation Ready'), findsOneWidget);
+    expect(find.byType(SplashScreen), findsOneWidget);
   });
 
   testWidgets('themeModeProvider switches between light and dark modes', (
@@ -34,18 +32,18 @@ void main() {
         child: const WalletResQApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(container.read(themeModeProvider), ThemeMode.system);
 
     container.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     final darkApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(darkApp.themeMode, ThemeMode.dark);
 
     container.read(themeModeProvider.notifier).setThemeMode(ThemeMode.light);
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     final lightApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(lightApp.themeMode, ThemeMode.light);

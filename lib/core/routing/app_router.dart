@@ -1,22 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/foundation_screen.dart';
+import '../../features/splash/presentation/splash_screen.dart';
 
 abstract final class AppRoutes {
-  static const String foundation = '/';
+  static const String splash = '/';
 }
 
 /// Simple root router provider. Feature routes will be added incrementally
-/// as splash, onboarding, authentication, and main app shells are built.
+/// as welcome, onboarding, authentication, and main app shells are built.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: AppRoutes.foundation,
+    initialLocation: AppRoutes.splash,
     routes: [
       GoRoute(
-        path: AppRoutes.foundation,
-        name: 'foundation',
-        builder: (context, state) => const FoundationScreen(),
+        path: AppRoutes.splash,
+        name: 'splash',
+        builder: (context, state) => const SplashScreen(),
       ),
     ],
   );
