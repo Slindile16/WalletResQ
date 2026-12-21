@@ -5,6 +5,7 @@ import 'package:walletresq/app/walletresq_app.dart';
 import 'package:walletresq/core/theme/app_colors.dart';
 import 'package:walletresq/core/theme/app_theme.dart';
 import 'package:walletresq/core/theme/theme_mode_provider.dart';
+import 'package:walletresq/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:walletresq/features/onboarding/presentation/welcome_screen.dart';
 import 'package:walletresq/features/onboarding/presentation/widgets/welcome_illustration.dart';
 
@@ -88,9 +89,9 @@ void main() {
       await tester.tap(find.text('Get started'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Onboarding'), findsWidgets);
+      expect(find.byType(OnboardingScreen), findsOneWidget);
 
-      await tester.pageBack();
+      Navigator.of(tester.element(find.byType(OnboardingScreen))).pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
