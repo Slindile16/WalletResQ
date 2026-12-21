@@ -66,30 +66,32 @@ class _WelcomeIllustrationState extends State<WelcomeIllustration>
     return Semantics(
       image: true,
       label: 'Emerald and gold wallet protected by a checked shield and notification bell',
-      child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: widget.reduceMotion
-            ? CustomPaint(
-                painter: _WelcomeIllustrationPainter(
-                  floatProgress: 0.5,
-                  sparkleProgress: 0.7,
-                  isDark: isDark,
+      child: RepaintBoundary(
+        child: SizedBox(
+          width: widget.size,
+          height: widget.size,
+          child: widget.reduceMotion
+              ? CustomPaint(
+                  painter: _WelcomeIllustrationPainter(
+                    floatProgress: 0.5,
+                    sparkleProgress: 0.7,
+                    isDark: isDark,
+                  ),
+                )
+              : AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    final eased = Curves.easeInOut.transform(_controller.value);
+                    return CustomPaint(
+                      painter: _WelcomeIllustrationPainter(
+                        floatProgress: eased,
+                        sparkleProgress: eased,
+                        isDark: isDark,
+                      ),
+                    );
+                  },
                 ),
-              )
-            : AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final eased = Curves.easeInOut.transform(_controller.value);
-                  return CustomPaint(
-                    painter: _WelcomeIllustrationPainter(
-                      floatProgress: eased,
-                      sparkleProgress: eased,
-                      isDark: isDark,
-                    ),
-                  );
-                },
-              ),
+        ),
       ),
     );
   }
@@ -145,18 +147,21 @@ class _WelcomeIllustrationPainter extends CustomPainter {
     canvas.translate(0, floatOffset);
 
     // 2. Soft ground shadow (only noticeable in light mode).
+    // Uses a radial gradient instead of MaskFilter.blur for fast GPU painting.
     if (!isDark) {
-      final shadowPaint = Paint()
-        ..color = AppColors.deepEmerald.withValues(alpha: 0.10)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(w * 0.5, h * 0.79 - floatOffset * 0.6),
-          width: w * 0.54,
-          height: h * 0.06,
-        ),
-        shadowPaint,
+      final shadowRect = Rect.fromCenter(
+        center: Offset(w * 0.5, h * 0.79 - floatOffset * 0.6),
+        width: w * 0.56,
+        height: h * 0.08,
       );
+      final shadowPaint = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.deepEmerald.withValues(alpha: 0.14),
+            AppColors.deepEmerald.withValues(alpha: 0.0),
+          ],
+        ).createShader(shadowRect);
+      canvas.drawOval(shadowRect, shadowPaint);
     }
 
     // 3. Gold cards peeking from the top of the wallet.
@@ -465,18 +470,27 @@ class _WelcomeIllustrationPainter extends CustomPainter {
     );
   }
 
+  static RRect? _cachedStitchRRect;
+  static Path? _cachedStitchPath;
+
   void _drawDashedRRect(Canvas canvas, RRect rrect, Paint paint) {
-    final path = Path()..addRRect(rrect);
-    for (final metric in path.computeMetrics()) {
-      const dashLength = 5.0;
-      const gapLength = 4.0;
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = math.min(distance + dashLength, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance += dashLength + gapLength;
+    if (_cachedStitchRRect != rrect || _cachedStitchPath == null) {
+      final source = Path()..addRRect(rrect);
+      final dashed = Path();
+      for (final metric in source.computeMetrics()) {
+        const dashLength = 5.0;
+        const gapLength = 4.0;
+        var distance = 0.0;
+        while (distance < metric.length) {
+          final end = math.min(distance + dashLength, metric.length);
+          dashed.addPath(metric.extractPath(distance, end), Offset.zero);
+          distance += dashLength + gapLength;
+        }
       }
+      _cachedStitchRRect = rrect;
+      _cachedStitchPath = dashed;
     }
+    canvas.drawPath(_cachedStitchPath!, paint);
   }
 
   @override
