@@ -25,7 +25,18 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   final _codeFocusNode = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    _codeFocusNode.addListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _codeFocusNode.removeListener(_handleFocusChange);
     _codeController.dispose();
     _codeFocusNode.dispose();
     super.dispose();
