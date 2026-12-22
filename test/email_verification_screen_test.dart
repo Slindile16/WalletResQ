@@ -57,7 +57,7 @@ void main() {
   ) async {
     await pumpVerification(tester);
 
-    await tester.tap(find.bySemanticsLabel('Six-digit email verification code'));
+    await tester.tap(find.byKey(const Key('emailVerification_codeField')));
     await tester.enterText(find.byType(TextField), '123456');
     await tester.pump();
 
