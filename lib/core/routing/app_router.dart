@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/presentation/create_account_screen.dart';
+import '../../features/authentication/presentation/email_verification_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
@@ -55,9 +56,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.emailVerification,
         name: 'emailVerification',
-        builder: (context, state) => const RoutePlaceholderScreen(
-          title: 'Verify your email',
-          message: 'Email verification will be implemented in the next Phase 2 milestone.',
+        builder: (context, state) => EmailVerificationScreen(
+          email: state.extra as String? ?? '',
         ),
       ),
       GoRoute(
