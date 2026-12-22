@@ -43,8 +43,10 @@ void main() {
     );
     expect(verifyButton.onPressed, isNull);
 
+    await tester.ensureVisible(find.text('Resend code'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Resend code'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(
       find.textContaining('No code has been sent'),
@@ -66,8 +68,10 @@ void main() {
     );
     expect(verifyButton.onPressed, isNotNull);
 
+    await tester.ensureVisible(find.text('Verify email'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Verify email'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('No code has been sent'), findsOneWidget);
     expect(find.text('Email verified'), findsNothing);
