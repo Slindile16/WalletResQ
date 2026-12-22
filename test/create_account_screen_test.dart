@@ -376,7 +376,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Terms of Service'), findsWidgets);
 
-      await tester.pageBack();
+      // The underlying Create Account route also has a Back tooltip.
+      // Tap the Back control belonging specifically to the Terms page AppBar.
+      final termsAppBar = find.byType(AppBar).last;
+      await tester.tap(
+        find.descendant(
+          of: termsAppBar,
+          matching: find.byTooltip('Back'),
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
