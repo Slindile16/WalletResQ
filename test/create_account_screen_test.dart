@@ -380,10 +380,7 @@ void main() {
       // Tap the Back control belonging specifically to the Terms page AppBar.
       final termsAppBar = find.byType(AppBar).last;
       await tester.tap(
-        find.descendant(
-          of: termsAppBar,
-          matching: find.byTooltip('Back'),
-        ),
+        find.descendant(of: termsAppBar, matching: find.byTooltip('Back')),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
