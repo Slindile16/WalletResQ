@@ -258,6 +258,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                             child: Opacity(
                               opacity: 0.02,
                               child: TextField(
+                                key: const Key('emailVerification_codeField'),
                                 controller: _codeController,
                                 focusNode: _codeFocusNode,
                                 keyboardType: TextInputType.number,
