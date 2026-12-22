@@ -1,15 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:walletresq/app/walletresq_app.dart';
 import 'package:walletresq/core/theme/app_colors.dart';
 import 'package:walletresq/core/theme/app_theme.dart';
 import 'package:walletresq/core/theme/theme_mode_provider.dart';
+import 'package:walletresq/core/routing/app_router.dart';
 import 'package:walletresq/features/authentication/application/create_account_controller.dart';
 import 'package:walletresq/features/authentication/domain/auth_repository.dart';
 import 'package:walletresq/features/authentication/presentation/create_account_screen.dart';
+import 'package:walletresq/shared/widgets/route_placeholder_screen.dart';
 
 class _SpyAuthRepository implements AuthRepository {
   _SpyAuthRepository(this._completer);
@@ -39,15 +43,40 @@ Future<void> _pumpCreateAccount(
   AuthRepository? repository,
   ThemeData? theme,
 }) async {
+  final router = GoRouter(
+    initialLocation: AppRoutes.createAccount,
+    routes: [
+      GoRoute(
+        path: AppRoutes.createAccount,
+        builder: (context, state) => const CreateAccountScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.terms,
+        builder: (context, state) => const RoutePlaceholderScreen(
+          title: 'Terms of Service',
+          message: 'WalletResQ Terms of Service will be published here.',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.privacy,
+        builder: (context, state) => const RoutePlaceholderScreen(
+          title: 'Privacy Policy',
+          message: 'WalletResQ Privacy Policy will be published here.',
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         if (repository != null)
           authRepositoryProvider.overrideWithValue(repository),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         theme: theme ?? AppTheme.light,
-        home: const CreateAccountScreen(),
+        routerConfig: router,
       ),
     ),
   );
@@ -320,24 +349,39 @@ void main() {
         password: 'walletresq1!',
       );
 
-      // Navigate to Terms of Service by tapping the underlined link.
-      await tester.ensureVisible(
-        find.text(
-          'I agree to the Terms of Service and Privacy Policy.',
-          findRichText: true,
-        ),
+      // Find the consent RichText and tap the exact Terms of Service span.
+      // Flutter's text finder matches the complete RichText rather than each
+      // individual TextSpan, so calculate the link's actual rendered bounds.
+      final consentText = find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains('Terms of Service'),
       );
-      await tester.tap(
-        find.text(
-          'I agree to the Terms of Service and Privacy Policy.',
-          findRichText: true,
-        ),
+      expect(consentText, findsOneWidget);
+      await tester.ensureVisible(consentText);
+
+      final paragraph = tester.renderObject<RenderParagraph>(consentText);
+      final plainText = paragraph.text.toPlainText();
+      final termsStart = plainText.indexOf('Terms of Service');
+      final termsEnd = termsStart + 'Terms of Service'.length;
+      final linkBoxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: termsStart, extentOffset: termsEnd),
       );
+      expect(linkBoxes, isNotEmpty);
+
+      final linkRect = linkBoxes.first.toRect();
+      final linkPosition = paragraph.localToGlobal(linkRect.center);
+      await tester.tapAt(linkPosition);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Terms of Service'), findsWidgets);
 
-      await tester.pageBack();
+      // The underlying Create Account route also has a Back tooltip.
+      // Tap the Back control belonging specifically to the Terms page AppBar.
+      final termsAppBar = find.byType(AppBar).last;
+      await tester.tap(
+        find.descendant(of: termsAppBar, matching: find.byTooltip('Back')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 350));
