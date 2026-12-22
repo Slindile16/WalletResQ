@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -348,13 +349,29 @@ void main() {
         password: 'walletresq1!',
       );
 
-      // Navigate to Terms of Service by tapping the underlined link.
-      final termsLink = find.text(
-        'Terms of Service',
-        findRichText: true,
+      // Find the consent RichText and tap the exact Terms of Service span.
+      // Flutter's text finder matches the complete RichText rather than each
+      // individual TextSpan, so calculate the link's actual rendered bounds.
+      final consentText = find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains('Terms of Service'),
       );
-      await tester.ensureVisible(termsLink);
-      await tester.tap(termsLink);
+      expect(consentText, findsOneWidget);
+      await tester.ensureVisible(consentText);
+
+      final paragraph = tester.renderObject<RenderParagraph>(consentText);
+      final plainText = paragraph.text.toPlainText();
+      final termsStart = plainText.indexOf('Terms of Service');
+      final termsEnd = termsStart + 'Terms of Service'.length;
+      final linkBoxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: termsStart, extentOffset: termsEnd),
+      );
+      expect(linkBoxes, isNotEmpty);
+
+      final linkRect = linkBoxes.first.toRect();
+      final linkPosition = paragraph.localToGlobal(linkRect.center);
+      await tester.tapAt(linkPosition);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Terms of Service'), findsWidgets);
