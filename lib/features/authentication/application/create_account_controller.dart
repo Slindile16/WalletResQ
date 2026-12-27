@@ -1,37 +1,43 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/appwrite_providers.dart';
+import '../data/appwrite_auth_repository.dart';
 import '../domain/auth_repository.dart';
 import '../domain/registration_validator.dart';
 
-final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => const UnconfiguredAuthRepository(),
-);
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return AppwriteAuthRepository(ref.watch(appwriteAccountProvider));
+});
 
 class CreateAccountState {
   const CreateAccountState({
     this.isSubmitting = false,
     this.feedbackMessage,
     this.verificationEmail,
+    this.verificationUserId,
+    this.verificationCodeSent = false,
   });
 
   final bool isSubmitting;
   final String? feedbackMessage;
   final String? verificationEmail;
+  final String? verificationUserId;
+  final bool verificationCodeSent;
 
   CreateAccountState copyWith({
     bool? isSubmitting,
     String? feedbackMessage,
     String? verificationEmail,
+    String? verificationUserId,
+    bool? verificationCodeSent,
     bool clearFeedback = false,
   }) {
     return CreateAccountState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
-      feedbackMessage: clearFeedback
-          ? null
-          : (feedbackMessage ?? this.feedbackMessage),
-      verificationEmail: clearFeedback
-          ? null
-          : (verificationEmail ?? this.verificationEmail),
+      feedbackMessage: clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
+      verificationEmail: clearFeedback ? null : (verificationEmail ?? this.verificationEmail),
+      verificationUserId: clearFeedback ? null : (verificationUserId ?? this.verificationUserId),
+      verificationCodeSent: verificationCodeSent ?? this.verificationCodeSent,
     );
   }
 }
@@ -47,12 +53,8 @@ class CreateAccountController extends Notifier<CreateAccountState> {
     required String confirmPassword,
     required bool acceptedTerms,
   }) async {
-    if (state.isSubmitting) {
-      return;
-    }
+    if (state.isSubmitting) return;
 
-    // Revalidate all requirements inside the submission handler rather than
-    // relying solely on button disabling.
     final isValid = RegistrationValidation.canSubmit(
       fullName: fullName,
       email: email,
@@ -68,27 +70,32 @@ class CreateAccountController extends Notifier<CreateAccountState> {
     }
 
     state = const CreateAccountState(isSubmitting: true);
-
     try {
-      final result = await ref
-          .read(authRepositoryProvider)
-          .createAccount(
-            fullName: fullName.trim(),
-            email: email.trim(),
-            password: password,
-            acceptedTerms: acceptedTerms,
-          );
-
+      final result = await ref.read(authRepositoryProvider).createAccount(
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password: password,
+        acceptedTerms: acceptedTerms,
+      );
       switch (result) {
         case RegistrationBackendUnavailable(:final message):
           state = CreateAccountState(feedbackMessage: message);
-        case RegistrationVerificationRequired(:final email):
-          state = CreateAccountState(verificationEmail: email);
+        case RegistrationVerificationRequired(
+            :final email,
+            :final userId,
+            :final codeSent,
+            :final message,
+          ):
+          state = CreateAccountState(
+            verificationEmail: email,
+            verificationUserId: userId,
+            verificationCodeSent: codeSent,
+            feedbackMessage: message,
+          );
       }
     } catch (_) {
       state = const CreateAccountState(
-        feedbackMessage:
-            'Unable to complete registration right now. Please try again.',
+        feedbackMessage: 'Unable to complete registration right now. Please try again.',
       );
     }
   }
@@ -102,5 +109,5 @@ class CreateAccountController extends Notifier<CreateAccountState> {
 
 final createAccountControllerProvider =
     NotifierProvider.autoDispose<CreateAccountController, CreateAccountState>(
-      CreateAccountController.new,
-    );
+  CreateAccountController.new,
+);
