@@ -3,26 +3,17 @@ sealed class RegistrationResult {
   const RegistrationResult();
 }
 
-/// Registration could not create an account.
-class RegistrationFailed extends RegistrationResult {
-  const RegistrationFailed(this.message);
+/// Returned when all client-side validation passed, but backend registration
+/// is not yet connected (Phase 4).
+class RegistrationBackendUnavailable extends RegistrationResult {
+  const RegistrationBackendUnavailable(this.message);
   final String message;
 }
 
-/// The account exists and the user has an authenticated session.
-/// [codeSent] indicates whether the initial verification email was sent.
+/// Returned when a real backend creates the account and expects verification.
 class RegistrationVerificationRequired extends RegistrationResult {
-  const RegistrationVerificationRequired({
-    required this.email,
-    required this.userId,
-    required this.codeSent,
-    this.message,
-  });
-
+  const RegistrationVerificationRequired({required this.email});
   final String email;
-  final String userId;
-  final bool codeSent;
-  final String? message;
 }
 
 /// Contract for authentication operations.
@@ -33,11 +24,21 @@ abstract interface class AuthRepository {
     required String password,
     required bool acceptedTerms,
   });
+}
 
-  Future<void> verifyEmail({
-    required String userId,
-    required String code,
-  });
+/// Default Phase 2 implementation until Supabase Auth is wired in Phase 4.
+class UnconfiguredAuthRepository implements AuthRepository {
+  const UnconfiguredAuthRepository();
 
-  Future<void> resendVerificationCode();
+  @override
+  Future<RegistrationResult> createAccount({
+    required String fullName,
+    required String email,
+    required String password,
+    required bool acceptedTerms,
+  }) async {
+    return const RegistrationBackendUnavailable(
+      'Account registration will be connected when Supabase authentication is set up in Phase 4.',
+    );
+  }
 }
