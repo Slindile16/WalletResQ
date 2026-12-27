@@ -119,8 +119,17 @@ class _CreateAccountScreenState extends ConsumerState<CreateAccountScreen> {
       next,
     ) {
       if (next.verificationEmail != null &&
+          next.verificationUserId != null &&
           previous?.verificationEmail != next.verificationEmail) {
-        context.push(AppRoutes.emailVerification, extra: next.verificationEmail);
+        context.push(
+          AppRoutes.emailVerification,
+          extra: {
+            'email': next.verificationEmail!,
+            'userId': next.verificationUserId!,
+            'codeSent': next.verificationCodeSent,
+            'message': next.feedbackMessage,
+          },
+        );
       }
     });
 
