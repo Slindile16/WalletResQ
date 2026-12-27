@@ -56,9 +56,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.emailVerification,
         name: 'emailVerification',
-        builder: (context, state) => EmailVerificationScreen(
-          email: state.extra as String? ?? '',
-        ),
+        builder: (context, state) {
+          final extra = state.extra;
+          final args = extra is Map<String, Object?> ? extra : const <String, Object?>{};
+          return EmailVerificationScreen(
+            email: args['email'] as String? ?? '',
+            userId: args['userId'] as String? ?? '',
+            codeSent: args['codeSent'] as bool? ?? false,
+            initialMessage: args['message'] as String?,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.terms,
