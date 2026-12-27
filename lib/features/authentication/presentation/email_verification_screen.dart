@@ -1,28 +1,54 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../application/create_account_controller.dart';
+import '../domain/auth_repository.dart';
+import '../../../core/routing/app_router.dart';
 
 import '../../../core/constants/app_branding.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 
-/// Email verification presentation.
-///
-/// The authentication backend is not connected yet, so this screen never
-/// claims that a code was sent or that an address has been verified.
-class EmailVerificationScreen extends StatefulWidget {
-  const EmailVerificationScreen({super.key, required this.email});
+/// Six-digit email verification using Appwrite's email OTP flow.
+class EmailVerificationScreen extends ConsumerStatefulWidget {
+  const EmailVerificationScreen({
+    super.key,
+    required this.email,
+    this.userId = '',
+    this.codeSent = false,
+    this.initialMessage,
+  });
 
   final String email;
+  final String userId;
+  final bool codeSent;
+  final String? initialMessage;
 
   @override
-  State<EmailVerificationScreen> createState() =>
+  ConsumerState<EmailVerificationScreen> createState() =>
       _EmailVerificationScreenState();
 }
 
-class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
+class _EmailVerificationScreenState
+    extends ConsumerState<EmailVerificationScreen> {
   final _codeController = TextEditingController();
   final _codeFocusNode = FocusNode();
+  bool _isLoading = false;
+  bool _isVerified = false;
+  String? _feedbackMessage;
+  bool _isError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _feedbackMessage = widget.initialMessage ??
+        (widget.codeSent ? 'A verification code has been sent to your email.' : null);
+    _isError = widget.initialMessage != null;
+    _codeFocusNode.addListener(_handleFocusChange);
+  }
 
   @override
   void initState() {
@@ -42,16 +68,67 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     super.dispose();
   }
 
-  void _showBackendUnavailable() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Email verification is not connected yet. No code has been sent.',
-          ),
-        ),
+  Future<void> _verifyCode() async {
+    if (_isLoading || widget.userId.isEmpty || _codeController.text.length != 6) return;
+    setState(() {
+      _isLoading = true;
+      _feedbackMessage = null;
+      _isError = false;
+    });
+    try {
+      await ref.read(authRepositoryProvider).verifyEmail(
+        userId: widget.userId,
+        code: _codeController.text,
       );
+      if (!mounted) return;
+      setState(() {
+        _isVerified = true;
+        _feedbackMessage = 'Your email address has been verified.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _feedbackMessage = _verificationError(error);
+        _isError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _resendCode() async {
+    if (_isLoading || widget.userId.isEmpty) return;
+    setState(() {
+      _isLoading = true;
+      _feedbackMessage = null;
+      _isError = false;
+    });
+    try {
+      await ref.read(authRepositoryProvider).resendVerificationCode();
+      if (!mounted) return;
+      setState(() {
+        _feedbackMessage = 'A new verification code has been sent.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _feedbackMessage = _verificationError(error);
+        _isError = true;
+      });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  String _verificationError(Object error) {
+    final message = error.toString().toLowerCase();
+    if (message.contains('invalid') || message.contains('token')) {
+      return 'That code is invalid or has expired. Please check it or request a new code.';
+    }
+    if (message.contains('rate limit')) {
+      return 'Too many attempts. Please wait a moment before trying again.';
+    }
+    return 'We could not complete that request. Please try again.';
   }
 
   @override
@@ -291,51 +368,51 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                   const SizedBox(height: AppSpacing.md),
                   FilledButton(
                     onPressed: email.isNotEmpty &&
-                            _codeController.text.length == 6
-                        ? _showBackendUnavailable
+                            widget.userId.isNotEmpty &&
+                            _codeController.text.length == 6 &&
+                            !_isLoading && !_isVerified
+                        ? _verifyCode
                         : null,
-                    child: const Text('Verify email'),
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 18, height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(_isVerified ? 'Email verified' : 'Verify email'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextButton(
-                    onPressed: email.isNotEmpty ? _showBackendUnavailable : null,
+                    onPressed: email.isNotEmpty && widget.userId.isNotEmpty &&
+                            !_isLoading && !_isVerified
+                        ? _resendCode
+                        : null,
                     child: const Text('Resend code'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? AppColors.infoContainerDark
-                          : AppColors.infoContainerLight,
-                      borderRadius: AppRadii.mdAll,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          size: 19,
-                          color: isDark
-                              ? AppColors.infoTextDark
-                              : AppColors.infoTextLight,
+                  if (_feedbackMessage != null)
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: _isError
+                            ? colors.errorContainer
+                            : (isDark ? AppColors.infoContainerDark : AppColors.infoContainerLight),
+                        borderRadius: AppRadii.mdAll,
+                      ),
+                      child: Text(
+                        _feedbackMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: _isError ? colors.onErrorContainer :
+                              (isDark ? AppColors.infoTextDark : AppColors.infoTextLight),
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            'Email delivery is not connected yet. You can preview '
-                            'this screen, but a verification code cannot be sent '
-                            'or confirmed until authentication is configured.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: isDark
-                                  ? AppColors.infoTextDark
-                                  : AppColors.infoTextLight,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                  if (_isVerified) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    FilledButton(
+                      onPressed: () => context.go(AppRoutes.signIn),
+                      child: const Text('Continue to sign in'),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.md),
                   Center(
                     child: TextButton(
