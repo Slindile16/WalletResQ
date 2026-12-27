@@ -3,20 +3,25 @@ sealed class RegistrationResult {
   const RegistrationResult();
 }
 
-/// Returned when all client-side validation passed, but backend registration
-/// is not yet connected (Phase 4).
 class RegistrationBackendUnavailable extends RegistrationResult {
   const RegistrationBackendUnavailable(this.message);
   final String message;
 }
 
-/// Returned when a real backend creates the account and expects verification.
+/// Account and authenticated session exist; [codeSent] reports OTP delivery.
 class RegistrationVerificationRequired extends RegistrationResult {
-  const RegistrationVerificationRequired({required this.email});
+  const RegistrationVerificationRequired({
+    required this.email,
+    required this.userId,
+    required this.codeSent,
+    this.message,
+  });
   final String email;
+  final String userId;
+  final bool codeSent;
+  final String? message;
 }
 
-/// Contract for authentication operations.
 abstract interface class AuthRepository {
   Future<RegistrationResult> createAccount({
     required String fullName,
@@ -24,9 +29,10 @@ abstract interface class AuthRepository {
     required String password,
     required bool acceptedTerms,
   });
+  Future<void> verifyEmail({required String userId, required String code});
+  Future<void> resendVerificationCode();
 }
 
-/// Default Phase 2 implementation until Supabase Auth is wired in Phase 4.
 class UnconfiguredAuthRepository implements AuthRepository {
   const UnconfiguredAuthRepository();
 
@@ -36,9 +42,20 @@ class UnconfiguredAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required bool acceptedTerms,
+  }) async => const RegistrationBackendUnavailable(
+    'Authentication is not configured. Please try again later.',
+  );
+
+  @override
+  Future<void> verifyEmail({
+    required String userId,
+    required String code,
   }) async {
-    return const RegistrationBackendUnavailable(
-      'Account registration will be connected when Supabase authentication is set up in Phase 4.',
-    );
+    throw StateError('Authentication is not configured.');
+  }
+
+  @override
+  Future<void> resendVerificationCode() async {
+    throw StateError('Authentication is not configured.');
   }
 }
