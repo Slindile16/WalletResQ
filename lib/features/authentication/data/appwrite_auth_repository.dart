@@ -1,0 +1,80 @@
+import 'package:appwrite/appwrite.dart';
+
+import '../domain/auth_repository.dart';
+
+class AppwriteAuthRepository implements AuthRepository {
+  AppwriteAuthRepository(this._account);
+
+  final Account _account;
+
+  @override
+  Future<RegistrationResult> createAccount({
+    required String fullName,
+    required String email,
+    required String password,
+    required bool acceptedTerms,
+  }) async {
+    final normalizedEmail = email.trim();
+    try {
+      final user = await _account.create(
+        userId: ID.unique(),
+        email: normalizedEmail,
+        password: password,
+        name: fullName.trim(),
+      );
+      await _account.createEmailPasswordSession(
+        email: normalizedEmail,
+        password: password,
+      );
+      try {
+        final token = await _account.createEmailVerificationOTP();
+        return RegistrationVerificationRequired(
+          email: normalizedEmail,
+          userId: token.userId,
+          codeSent: true,
+        );
+      } on AppwriteException {
+        // The account and session exist. Let the user retry OTP delivery.
+        return RegistrationVerificationRequired(
+          email: normalizedEmail,
+          userId: user.$id,
+          codeSent: false,
+          message: 'Your account was created, but we could not send the code. Please try Resend code.',
+        );
+      }
+    } on AppwriteException catch (error) {
+      return RegistrationBackendUnavailable(_registrationError(error));
+    }
+  }
+
+  @override
+  Future<void> verifyEmail({
+    required String userId,
+    required String code,
+  }) async {
+    await _account.updateEmailVerificationOTP(
+      userId: userId,
+      secret: code.trim(),
+    );
+  }
+
+  @override
+  Future<void> resendVerificationCode() async {
+    await _account.createEmailVerificationOTP();
+  }
+
+  String _registrationError(AppwriteException error) {
+    switch (error.type) {
+      case 'user_already_exists':
+        return 'An account with this email already exists. Please sign in instead.';
+      case 'user_invalid_email':
+        return 'Please enter a valid email address.';
+      case 'user_password_too_weak':
+        return 'Please choose a stronger password.';
+      case 'general_rate_limit_exceeded':
+        return 'Too many attempts. Please wait a moment and try again.';
+      default:
+        return 'We could not create your account right now. Please try again.';
+    }
+  }
+}
