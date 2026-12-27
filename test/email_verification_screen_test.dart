@@ -156,8 +156,7 @@ void main() {
     testWidgets(
       'failed verification displays an error and never reports success',
       (tester) async {
-        final repository = FakeAuthRepository()
-          ..shouldFailVerification = true;
+        final repository = FakeAuthRepository()..shouldFailVerification = true;
 
         await pumpVerification(tester, repository: repository);
 

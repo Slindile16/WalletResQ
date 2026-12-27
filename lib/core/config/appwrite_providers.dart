@@ -5,8 +5,8 @@ import 'appwrite_config.dart';
 
 final appwriteClientProvider = Provider<Client>((ref) {
   return Client()
-    .setEndpoint(AppwriteConfig.endpoint)
-    .setProject(AppwriteConfig.projectId);
+      .setEndpoint(AppwriteConfig.endpoint)
+      .setProject(AppwriteConfig.projectId);
 });
 
 final appwriteAccountProvider = Provider<Account>((ref) {

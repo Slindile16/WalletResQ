@@ -4,9 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../application/create_account_controller.dart';
-import '../domain/auth_repository.dart';
 import '../../../core/routing/app_router.dart';
-
 import '../../../core/constants/app_branding.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
@@ -36,6 +34,7 @@ class _EmailVerificationScreenState
     extends ConsumerState<EmailVerificationScreen> {
   final _codeController = TextEditingController();
   final _codeFocusNode = FocusNode();
+
   bool _isLoading = false;
   bool _isVerified = false;
   String? _feedbackMessage;
@@ -44,20 +43,21 @@ class _EmailVerificationScreenState
   @override
   void initState() {
     super.initState();
-    _feedbackMessage = widget.initialMessage ??
-        (widget.codeSent ? 'A verification code has been sent to your email.' : null);
+
+    _feedbackMessage =
+        widget.initialMessage ??
+        (widget.codeSent
+            ? 'A verification code has been sent to your email.'
+            : null);
+
     _isError = widget.initialMessage != null;
     _codeFocusNode.addListener(_handleFocusChange);
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _codeFocusNode.addListener(_handleFocusChange);
-  }
-
   void _handleFocusChange() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -69,65 +69,85 @@ class _EmailVerificationScreenState
   }
 
   Future<void> _verifyCode() async {
-    if (_isLoading || widget.userId.isEmpty || _codeController.text.length != 6) return;
+    if (_isLoading ||
+        widget.userId.isEmpty ||
+        _codeController.text.length != 6) {
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _feedbackMessage = null;
       _isError = false;
     });
+
     try {
-      await ref.read(authRepositoryProvider).verifyEmail(
-        userId: widget.userId,
-        code: _codeController.text,
-      );
+      await ref
+          .read(authRepositoryProvider)
+          .verifyEmail(userId: widget.userId, code: _codeController.text);
+
       if (!mounted) return;
+
       setState(() {
         _isVerified = true;
         _feedbackMessage = 'Your email address has been verified.';
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         _feedbackMessage = _verificationError(error);
         _isError = true;
       });
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   Future<void> _resendCode() async {
     if (_isLoading || widget.userId.isEmpty) return;
+
     setState(() {
       _isLoading = true;
       _feedbackMessage = null;
       _isError = false;
     });
+
     try {
       await ref.read(authRepositoryProvider).resendVerificationCode();
+
       if (!mounted) return;
+
       setState(() {
         _feedbackMessage = 'A new verification code has been sent.';
       });
     } catch (error) {
       if (!mounted) return;
+
       setState(() {
         _feedbackMessage = _verificationError(error);
         _isError = true;
       });
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   String _verificationError(Object error) {
     final message = error.toString().toLowerCase();
+
     if (message.contains('invalid') || message.contains('token')) {
       return 'That code is invalid or has expired. Please check it or request a new code.';
     }
+
     if (message.contains('rate limit')) {
       return 'Too many attempts. Please wait a moment before trying again.';
     }
+
     return 'We could not complete that request. Please try again.';
   }
 
@@ -258,8 +278,11 @@ class _EmailVerificationScreenState
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.mail_outline_rounded,
-                              size: 18, color: accent),
+                          Icon(
+                            Icons.mail_outline_rounded,
+                            size: 18,
+                            color: accent,
+                          ),
                           const SizedBox(width: AppSpacing.xs),
                           Flexible(
                             child: Text(
@@ -302,10 +325,13 @@ class _EmailVerificationScreenState
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: List.generate(6, (index) {
                               final code = _codeController.text;
-                              final digit =
-                                  index < code.length ? code[index] : '';
-                              final isFocused = _codeFocusNode.hasFocus &&
+                              final digit = index < code.length
+                                  ? code[index]
+                                  : '';
+                              final isFocused =
+                                  _codeFocusNode.hasFocus &&
                                   index == code.length.clamp(0, 5);
+
                               return Container(
                                 width: 46,
                                 height: 58,
@@ -324,9 +350,9 @@ class _EmailVerificationScreenState
                                   digit,
                                   style: theme.textTheme.headlineSmall
                                       ?.copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                        color: colors.onSurface,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                 ),
                               );
                             }),
@@ -367,23 +393,29 @@ class _EmailVerificationScreenState
                   ),
                   const SizedBox(height: AppSpacing.md),
                   FilledButton(
-                    onPressed: email.isNotEmpty &&
+                    onPressed:
+                        email.isNotEmpty &&
                             widget.userId.isNotEmpty &&
                             _codeController.text.length == 6 &&
-                            !_isLoading && !_isVerified
+                            !_isLoading &&
+                            !_isVerified
                         ? _verifyCode
                         : null,
                     child: _isLoading
                         ? const SizedBox(
-                            width: 18, height: 18,
+                            width: 18,
+                            height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : Text(_isVerified ? 'Email verified' : 'Verify email'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   TextButton(
-                    onPressed: email.isNotEmpty && widget.userId.isNotEmpty &&
-                            !_isLoading && !_isVerified
+                    onPressed:
+                        email.isNotEmpty &&
+                            widget.userId.isNotEmpty &&
+                            !_isLoading &&
+                            !_isVerified
                         ? _resendCode
                         : null,
                     child: const Text('Resend code'),
@@ -395,14 +427,19 @@ class _EmailVerificationScreenState
                       decoration: BoxDecoration(
                         color: _isError
                             ? colors.errorContainer
-                            : (isDark ? AppColors.infoContainerDark : AppColors.infoContainerLight),
+                            : (isDark
+                                  ? AppColors.infoContainerDark
+                                  : AppColors.infoContainerLight),
                         borderRadius: AppRadii.mdAll,
                       ),
                       child: Text(
                         _feedbackMessage!,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: _isError ? colors.onErrorContainer :
-                              (isDark ? AppColors.infoTextDark : AppColors.infoTextLight),
+                          color: _isError
+                              ? colors.onErrorContainer
+                              : (isDark
+                                    ? AppColors.infoTextDark
+                                    : AppColors.infoTextLight),
                         ),
                       ),
                     ),

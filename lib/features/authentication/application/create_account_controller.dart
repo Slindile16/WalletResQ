@@ -34,9 +34,15 @@ class CreateAccountState {
   }) {
     return CreateAccountState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
-      feedbackMessage: clearFeedback ? null : (feedbackMessage ?? this.feedbackMessage),
-      verificationEmail: clearFeedback ? null : (verificationEmail ?? this.verificationEmail),
-      verificationUserId: clearFeedback ? null : (verificationUserId ?? this.verificationUserId),
+      feedbackMessage: clearFeedback
+          ? null
+          : (feedbackMessage ?? this.feedbackMessage),
+      verificationEmail: clearFeedback
+          ? null
+          : (verificationEmail ?? this.verificationEmail),
+      verificationUserId: clearFeedback
+          ? null
+          : (verificationUserId ?? this.verificationUserId),
       verificationCodeSent: verificationCodeSent ?? this.verificationCodeSent,
     );
   }
@@ -71,21 +77,23 @@ class CreateAccountController extends Notifier<CreateAccountState> {
 
     state = const CreateAccountState(isSubmitting: true);
     try {
-      final result = await ref.read(authRepositoryProvider).createAccount(
-        fullName: fullName.trim(),
-        email: email.trim(),
-        password: password,
-        acceptedTerms: acceptedTerms,
-      );
+      final result = await ref
+          .read(authRepositoryProvider)
+          .createAccount(
+            fullName: fullName.trim(),
+            email: email.trim(),
+            password: password,
+            acceptedTerms: acceptedTerms,
+          );
       switch (result) {
         case RegistrationBackendUnavailable(:final message):
           state = CreateAccountState(feedbackMessage: message);
         case RegistrationVerificationRequired(
-            :final email,
-            :final userId,
-            :final codeSent,
-            :final message,
-          ):
+          :final email,
+          :final userId,
+          :final codeSent,
+          :final message,
+        ):
           state = CreateAccountState(
             verificationEmail: email,
             verificationUserId: userId,
@@ -95,7 +103,8 @@ class CreateAccountController extends Notifier<CreateAccountState> {
       }
     } catch (_) {
       state = const CreateAccountState(
-        feedbackMessage: 'Unable to complete registration right now. Please try again.',
+        feedbackMessage:
+            'Unable to complete registration right now. Please try again.',
       );
     }
   }
@@ -109,5 +118,5 @@ class CreateAccountController extends Notifier<CreateAccountState> {
 
 final createAccountControllerProvider =
     NotifierProvider.autoDispose<CreateAccountController, CreateAccountState>(
-  CreateAccountController.new,
-);
+      CreateAccountController.new,
+    );
