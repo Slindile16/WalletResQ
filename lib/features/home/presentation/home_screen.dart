@@ -444,7 +444,9 @@ class _Subscription {
       status: data['status'] as String? ?? 'unknown',
       currency: data['currency'] as String? ?? '',
       amount: rawAmount is num ? rawAmount.toDouble() : null,
-      nextRenewalDate: rawDate is String ? DateTime.tryParse(rawDate) : null,
+      nextRenewalDate: rawDate is String
+          ? DateTime.tryParse(rawDate)?.toLocal()
+          : null,
     );
   }
 
