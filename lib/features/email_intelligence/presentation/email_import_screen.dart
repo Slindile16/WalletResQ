@@ -2,17 +2,9 @@ import 'package:appwrite/appwrite.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/config/appwrite_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../data/subscription_repository.dart';
 import '../domain/subscription_email_parser.dart';
-
-final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
-  return SubscriptionRepository(
-    tablesDb: ref.watch(appwriteTablesDbProvider),
-    account: ref.watch(appwriteAccountProvider),
-  );
-});
 
 class EmailImportScreen extends ConsumerStatefulWidget {
   const EmailImportScreen({super.key});
@@ -140,6 +132,7 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
         eventType: event,
         status: status,
       );
+      ref.invalidate(userSubscriptionsProvider);
       if (!mounted) return;
       setState(() {
         _isSaving = false;
