@@ -22,7 +22,7 @@ class SubscriptionManagementScreen extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: subscriptions.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => _MessageState(
+              error: (_) => _MessageState(
                 icon: Icons.cloud_off_outlined,
                 message: 'We could not load your subscriptions.',
                 actionLabel: 'Try again',
@@ -404,7 +404,7 @@ class _EditSubscriptionDialogState
             ),
             _input(_currency, 'Currency (e.g. ZAR)'),
             DropdownButtonFormField<String>(
-              value: _cycle,
+              initialValue: _cycle,
               decoration: const InputDecoration(labelText: 'Billing cycle'),
               items: _cycles
                   .map((value) => DropdownMenuItem(
@@ -419,7 +419,7 @@ class _EditSubscriptionDialogState
             const SizedBox(height: AppSpacing.sm),
             _input(_date, 'Next renewal (YYYY-MM-DD)'),
             DropdownButtonFormField<String>(
-              value: _status,
+              initialValue: _status,
               decoration: const InputDecoration(labelText: 'Status'),
               items: _statuses
                   .map((value) => DropdownMenuItem(
