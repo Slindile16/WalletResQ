@@ -51,7 +51,9 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
     if (_subjectController.text.trim().isEmpty &&
         _bodyController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Paste an email subject or message first.')),
+        const SnackBar(
+          content: Text('Paste an email subject or message first.'),
+        ),
       );
       return;
     }
@@ -114,7 +116,9 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
         (dateText.isNotEmpty && date == null)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please check the provider, billing cycle, amount and renewal date.'),
+          content: Text(
+            'Please check the provider, billing cycle, amount and renewal date.',
+          ),
         ),
       );
       return;
@@ -122,16 +126,18 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await ref.read(subscriptionRepositoryProvider).saveSubscription(
-        provider: provider,
-        planName: _planController.text,
-        amount: amount,
-        currency: _currencyController.text,
-        billingCycle: cycle,
-        nextRenewalDate: date,
-        eventType: event,
-        status: status,
-      );
+      await ref
+          .read(subscriptionRepositoryProvider)
+          .saveSubscription(
+            provider: provider,
+            planName: _planController.text,
+            amount: amount,
+            currency: _currencyController.text,
+            billingCycle: cycle,
+            nextRenewalDate: date,
+            eventType: event,
+            status: status,
+          );
       ref.invalidate(userSubscriptionsProvider);
       if (!mounted) return;
       setState(() {
@@ -157,7 +163,11 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('We could not save this subscription. Please try again.')),
+        const SnackBar(
+          content: Text(
+            'We could not save this subscription. Please try again.',
+          ),
+        ),
       );
     }
   }
@@ -176,7 +186,10 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
             child: ListView(
               padding: AppSpacing.screenPaddingAll,
               children: [
-                Text('Paste a subscription email', style: theme.textTheme.headlineSmall),
+                Text(
+                  'Paste a subscription email',
+                  style: theme.textTheme.headlineSmall,
+                ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   'WalletResQ extracts subscription details on your device. Review and correct every field before saving.',
@@ -238,11 +251,19 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
                           _field(
                             _amountController,
                             'Amount',
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                           ),
                           _field(_currencyController, 'Currency (e.g. ZAR)'),
-                          _field(_cycleController, 'Billing cycle * (weekly/monthly/quarterly/yearly)'),
-                          _field(_dateController, 'Next renewal date (YYYY-MM-DD)'),
+                          _field(
+                            _cycleController,
+                            'Billing cycle * (weekly/monthly/quarterly/yearly)',
+                          ),
+                          _field(
+                            _dateController,
+                            'Next renewal date (YYYY-MM-DD)',
+                          ),
                           _field(_eventController, 'Email event *'),
                           _field(_statusController, 'Subscription status *'),
                           const SizedBox(height: AppSpacing.sm),
@@ -267,16 +288,18 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.check_circle_outline),
-                    label: Text(_hasSaved ? 'Saved' : 'Confirm & save subscription'),
+                    label: Text(
+                      _hasSaved ? 'Saved' : 'Confirm & save subscription',
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   OutlinedButton.icon(
                     onPressed: _isSaving
                         ? null
                         : () => setState(() {
-                              _result = null;
-                              _hasSaved = false;
-                            }),
+                            _result = null;
+                            _hasSaved = false;
+                          }),
                     icon: const Icon(Icons.edit_outlined),
                     label: const Text('Edit email and analyse again'),
                   ),

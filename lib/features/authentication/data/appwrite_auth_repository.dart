@@ -74,9 +74,13 @@ class AppwriteAuthRepository implements AuthRepository {
         case 'user_not_found':
           throw const AuthException('No account was found for this email.');
         case 'general_rate_limit_exceeded':
-          throw const AuthException('Too many attempts. Please wait and try again.');
+          throw const AuthException(
+            'Too many attempts. Please wait and try again.',
+          );
         default:
-          throw const AuthException('We could not sign you in. Please try again.');
+          throw const AuthException(
+            'We could not sign you in. Please try again.',
+          );
       }
     }
   }

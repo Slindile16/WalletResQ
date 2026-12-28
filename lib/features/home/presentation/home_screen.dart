@@ -37,10 +37,7 @@ class HomeScreen extends ConsumerWidget {
               error: (error, stackTrace) => _LoadError(
                 onRetry: () => ref.invalidate(userSubscriptionsProvider),
               ),
-              data: (rows) => _DashboardContent(
-                rows: rows,
-                isDark: isDark,
-              ),
+              data: (rows) => _DashboardContent(rows: rows, isDark: isDark),
             ),
           ),
         ),
@@ -67,25 +64,34 @@ class _DashboardContent extends StatelessWidget {
       });
 
     final active = subscriptions
-        .where((item) => item.status.toLowerCase() == 'active' ||
-            item.status.toLowerCase() == 'trial')
+        .where(
+          (item) =>
+              item.status.toLowerCase() == 'active' ||
+              item.status.toLowerCase() == 'trial',
+        )
         .toList();
     final monthlyCommitment = active.fold<double>(
       0,
       (total, item) => total + item.monthlyEquivalent,
     );
     final remainingThisMonth = active
-        .where((item) =>
-            item.nextRenewalDate != null &&
-            item.nextRenewalDate!.year == now.year &&
-            item.nextRenewalDate!.month == now.month &&
-            !item.nextRenewalDate!.isBefore(DateTime(now.year, now.month, now.day)))
+        .where(
+          (item) =>
+              item.nextRenewalDate != null &&
+              item.nextRenewalDate!.year == now.year &&
+              item.nextRenewalDate!.month == now.month &&
+              !item.nextRenewalDate!.isBefore(
+                DateTime(now.year, now.month, now.day),
+              ),
+        )
         .fold<double>(0, (total, item) => total + (item.amount ?? 0));
 
-    final currency = active
-        .map((item) => item.currency)
-        .where((value) => value.isNotEmpty)
-        .firstOrNull ?? 'ZAR';
+    final currency =
+        active
+            .map((item) => item.currency)
+            .where((value) => value.isNotEmpty)
+            .firstOrNull ??
+        'ZAR';
 
     return ListView(
       padding: AppSpacing.screenPaddingAll,
@@ -155,7 +161,10 @@ class _DashboardContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Wallet Protection', style: theme.textTheme.titleMedium),
+                      Text(
+                        'Wallet Protection',
+                        style: theme.textTheme.titleMedium,
+                      ),
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
                         'Renewal reminders and trial protection are coming next.',
@@ -246,7 +255,11 @@ class _CommitmentCard extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value, required this.color});
+  const _Metric({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   final String label;
   final String value;
@@ -258,13 +271,20 @@ class _Metric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(value, style: theme.textTheme.titleLarge?.copyWith(
-          color: color, fontWeight: FontWeight.w600,
-        )),
+        Text(
+          value,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: AppSpacing.xxs),
-        Text(label, style: theme.textTheme.bodySmall?.copyWith(
-          color: AppColors.white.withValues(alpha: 0.78),
-        )),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: AppColors.white.withValues(alpha: 0.78),
+          ),
+        ),
       ],
     );
   }
@@ -286,7 +306,10 @@ class _SubscriptionTile extends StatelessWidget {
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: theme.colorScheme.secondaryContainer,
-          child: Icon(Icons.subscriptions_outlined, color: theme.colorScheme.onSecondaryContainer),
+          child: Icon(
+            Icons.subscriptions_outlined,
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
         ),
         title: Text(subscription.provider, style: theme.textTheme.titleMedium),
         subtitle: Text('$dateLabel • ${subscription.billingCycle}'),
@@ -294,7 +317,9 @@ class _SubscriptionTile extends StatelessWidget {
           subscription.amount == null
               ? 'Amount n/a'
               : _money(subscription.amount!, subscription.currency),
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -314,9 +339,16 @@ class _EmptySubscriptions extends StatelessWidget {
         padding: AppSpacing.cardPadding,
         child: Column(
           children: [
-            Icon(Icons.mark_email_read_outlined, size: 42, color: theme.colorScheme.primary),
+            Icon(
+              Icons.mark_email_read_outlined,
+              size: 42,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(height: AppSpacing.sm),
-            Text('Your subscription list starts here', style: theme.textTheme.titleMedium),
+            Text(
+              'Your subscription list starts here',
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Import a billing email and review the details before adding it to WalletResQ.',
@@ -418,6 +450,16 @@ String _money(double amount, String currency) {
 }
 
 String _month(int month) => const [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ][month - 1];

@@ -38,17 +38,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _errorMessage = null;
     });
     try {
-      await ref.read(authRepositoryProvider).signIn(
-        email: _emailController.text,
-        password: _passwordController.text,
-      );
+      await ref
+          .read(authRepositoryProvider)
+          .signIn(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
       if (!mounted) return;
       context.go(AppRoutes.home);
     } on AuthException catch (error) {
       if (mounted) setState(() => _errorMessage = error.message);
     } catch (_) {
       if (mounted) {
-        setState(() => _errorMessage = 'Unable to sign in right now. Please try again.');
+        setState(
+          () =>
+              _errorMessage = 'Unable to sign in right now. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -80,19 +85,34 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           onPressed: () => context.pop(),
                           icon: const Icon(Icons.arrow_back_rounded),
                         ),
-                        Image.asset(AppBranding.logoAssetPath, width: 40, height: 40),
+                        Image.asset(
+                          AppBranding.logoAssetPath,
+                          width: 40,
+                          height: 40,
+                        ),
                         const SizedBox(width: AppSpacing.xs),
-                        Text(AppBranding.appName, style: theme.textTheme.titleMedium?.copyWith(
-                          color: accent, fontWeight: FontWeight.w700,
-                        )),
+                        Text(
+                          AppBranding.appName,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.xl),
-                    Text('Welcome back', style: theme.textTheme.headlineLarge?.copyWith(color: accent)),
+                    Text(
+                      'Welcome back',
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        color: accent,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Sign in to continue protecting your subscriptions.',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xl),
                     TextFormField(
@@ -101,14 +121,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       enabled: !_isSubmitting,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username, AutofillHints.email],
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email,
+                      ],
                       decoration: const InputDecoration(
                         labelText: 'Email address',
                         prefixIcon: Icon(Icons.mail_outline_rounded),
                       ),
                       validator: (value) {
                         final email = value?.trim() ?? '';
-                        if (email.isEmpty || !email.contains('@') || !email.contains('.')) {
+                        if (email.isEmpty ||
+                            !email.contains('@') ||
+                            !email.contains('.')) {
                           return 'Enter a valid email address.';
                         }
                         return null;
@@ -127,9 +152,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         labelText: 'Password',
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
-                          tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                          icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          tooltip: _obscurePassword
+                              ? 'Show password'
+                              : 'Hide password',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
                         ),
                       ),
                       validator: (value) => (value == null || value.isEmpty)
@@ -138,24 +171,45 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                     if (_errorMessage != null) ...[
                       const SizedBox(height: AppSpacing.md),
-                      Text(_errorMessage!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+                      Text(
+                        _errorMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
                     ],
                     const SizedBox(height: AppSpacing.lg),
                     FilledButton(
                       key: const Key('signIn_submitButton'),
                       onPressed: _isSubmitting ? null : _signIn,
                       child: _isSubmitting
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : const Text('Sign in'),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Center(
                       child: TextButton(
-                        onPressed: _isSubmitting ? null : () => context.go(AppRoutes.createAccount),
-                        child: Text.rich(TextSpan(
-                          text: "Don't have an account? ",
-                          children: [TextSpan(text: 'Create account', style: TextStyle(color: accent, fontWeight: FontWeight.w700))],
-                        )),
+                        onPressed: _isSubmitting
+                            ? null
+                            : () => context.go(AppRoutes.createAccount),
+                        child: Text.rich(
+                          TextSpan(
+                            text: "Don't have an account? ",
+                            children: [
+                              TextSpan(
+                                text: 'Create account',
+                                style: TextStyle(
+                                  color: accent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],

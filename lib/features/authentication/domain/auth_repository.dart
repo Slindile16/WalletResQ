@@ -44,7 +44,9 @@ class UnconfiguredAuthRepository implements AuthRepository {
 
   @override
   Future<void> signIn({required String email, required String password}) async {
-    throw const AuthException('Authentication is not configured. Please try again later.');
+    throw const AuthException(
+      'Authentication is not configured. Please try again later.',
+    );
   }
 
   @override

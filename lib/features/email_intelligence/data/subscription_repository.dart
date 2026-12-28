@@ -17,10 +17,7 @@ final userSubscriptionsProvider = FutureProvider<List<models.Row>>((ref) {
 });
 
 class SubscriptionRepository {
-  SubscriptionRepository({
-    required this.tablesDb,
-    required this.account,
-  });
+  SubscriptionRepository({required this.tablesDb, required this.account});
 
   final TablesDB tablesDb;
   final Account account;
