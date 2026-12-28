@@ -22,6 +22,9 @@ class _SpyAuthRepository implements AuthRepository {
   int callCount = 0;
 
   @override
+  Future<void> signIn({required String email, required String password}) async {}
+
+  @override
   Future<void> verifyEmail({
     required String userId,
     required String code,
