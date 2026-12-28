@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/presentation/create_account_screen.dart';
 import '../../features/authentication/presentation/email_verification_screen.dart';
+import '../../features/email_intelligence/presentation/email_import_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
@@ -15,6 +16,7 @@ abstract final class AppRoutes {
   static const String createAccount = '/create-account';
   static const String signIn = '/sign-in';
   static const String emailVerification = '/email-verification';
+  static const String emailImport = '/email-import';
   static const String terms = '/terms';
   static const String privacy = '/privacy';
 }
@@ -68,6 +70,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialMessage: args['message'] as String?,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.emailImport,
+        name: 'emailImport',
+        builder: (context, state) => const EmailImportScreen(),
       ),
       GoRoute(
         path: AppRoutes.terms,
