@@ -22,7 +22,13 @@ class RegistrationVerificationRequired extends RegistrationResult {
   final String? message;
 }
 
+class AuthException implements Exception {
+  const AuthException(this.message);
+  final String message;
+}
+
 abstract interface class AuthRepository {
+  Future<void> signIn({required String email, required String password});
   Future<RegistrationResult> createAccount({
     required String fullName,
     required String email,
@@ -35,6 +41,11 @@ abstract interface class AuthRepository {
 
 class UnconfiguredAuthRepository implements AuthRepository {
   const UnconfiguredAuthRepository();
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    throw const AuthException('Authentication is not configured. Please try again later.');
+  }
 
   @override
   Future<RegistrationResult> createAccount({
