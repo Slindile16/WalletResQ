@@ -12,3 +12,7 @@ final appwriteClientProvider = Provider<Client>((ref) {
 final appwriteAccountProvider = Provider<Account>((ref) {
   return Account(ref.watch(appwriteClientProvider));
 });
+
+final appwriteTablesDbProvider = Provider<TablesDB>((ref) {
+  return TablesDB(ref.watch(appwriteClientProvider));
+});
