@@ -48,6 +48,35 @@ class AppwriteAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> signIn({required String email, required String password}) async {
+    try {
+      await _account.createEmailPasswordSession(
+        email: email.trim(),
+        password: password,
+      );
+      final user = await _account.get();
+      if (!user.emailVerification) {
+        await _account.deleteSession(sessionId: 'current');
+        throw const AuthException(
+          'Please verify your email address before signing in.',
+        );
+      }
+    } on AppwriteException catch (error) {
+      switch (error.type) {
+        case 'user_invalid_credentials':
+        case 'user_unauthorized':
+          throw const AuthException('The email or password is incorrect.');
+        case 'user_not_found':
+          throw const AuthException('No account was found for this email.');
+        case 'general_rate_limit_exceeded':
+          throw const AuthException('Too many attempts. Please wait and try again.');
+        default:
+          throw const AuthException('We could not sign you in. Please try again.');
+      }
+    }
+  }
+
+  @override
   Future<void> verifyEmail({
     required String userId,
     required String code,
