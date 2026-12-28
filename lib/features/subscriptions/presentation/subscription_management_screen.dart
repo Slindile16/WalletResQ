@@ -22,7 +22,7 @@ class SubscriptionManagementScreen extends ConsumerWidget {
             constraints: const BoxConstraints(maxWidth: 720),
             child: subscriptions.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_) => _MessageState(
+              error: (error, stackTrace) => _MessageState(
                 icon: Icons.cloud_off_outlined,
                 message: 'We could not load your subscriptions.',
                 actionLabel: 'Try again',
