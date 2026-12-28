@@ -442,7 +442,7 @@ class _Subscription {
       provider: data['provider'] as String? ?? 'Subscription',
       billingCycle: data['billingCycle'] as String? ?? 'unknown',
       status: data['status'] as String? ?? 'unknown',
-      currency: data['currency'] as String? ?? 'ZAR',
+      currency: data['currency'] as String? ?? '',
       amount: rawAmount is num ? rawAmount.toDouble() : null,
       nextRenewalDate: rawDate is String ? DateTime.tryParse(rawDate) : null,
     );
@@ -473,6 +473,7 @@ String _money(double amount, String currency) {
     'USD' => r'$',
     'EUR' => '€',
     'GBP' => '£',
+    'UNKNOWN' || '' => '',
     _ => '$currency ',
   };
   return '$symbol${amount.toStringAsFixed(2)}';
