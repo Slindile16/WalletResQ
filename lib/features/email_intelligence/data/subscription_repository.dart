@@ -35,6 +35,44 @@ class SubscriptionRepository {
     return response.rows;
   }
 
+  Future<models.Row> updateSubscription({
+    required String rowId,
+    required String provider,
+    required String planName,
+    required double? amount,
+    required String currency,
+    required String billingCycle,
+    required DateTime? nextRenewalDate,
+    required String status,
+  }) async {
+    // Appwrite row-level permissions ensure only the owning user can update.
+    await account.get();
+    return tablesDb.updateRow(
+      databaseId: AppwriteConfig.databaseId,
+      tableId: AppwriteConfig.subscriptionsTableId,
+      rowId: rowId,
+      data: {
+        'provider': provider.trim(),
+        'planName': planName.trim().isEmpty ? null : planName.trim(),
+        'amount': amount,
+        'currency': currency.trim().isEmpty ? null : currency.trim(),
+        'billingCycle': billingCycle,
+        'nextRenewalDate': nextRenewalDate?.toUtc().toIso8601String(),
+        'status': status,
+      },
+    );
+  }
+
+  Future<void> deleteSubscription(String rowId) async {
+    // Appwrite row-level permissions ensure only the owning user can delete.
+    await account.get();
+    await tablesDb.deleteRow(
+      databaseId: AppwriteConfig.databaseId,
+      tableId: AppwriteConfig.subscriptionsTableId,
+      rowId: rowId,
+    );
+  }
+
   Future<models.Row> saveSubscription({
     required String provider,
     required String planName,
