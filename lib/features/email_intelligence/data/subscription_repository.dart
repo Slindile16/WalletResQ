@@ -1,7 +1,20 @@
 import 'package:appwrite/appwrite.dart';
 import 'package:appwrite/models.dart' as models;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/appwrite_config.dart';
+import '../../../core/config/appwrite_providers.dart';
+
+final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
+  return SubscriptionRepository(
+    tablesDb: ref.watch(appwriteTablesDbProvider),
+    account: ref.watch(appwriteAccountProvider),
+  );
+});
+
+final userSubscriptionsProvider = FutureProvider<List<models.Row>>((ref) {
+  return ref.watch(subscriptionRepositoryProvider).listSubscriptions();
+});
 
 class SubscriptionRepository {
   SubscriptionRepository({
@@ -11,6 +24,19 @@ class SubscriptionRepository {
 
   final TablesDB tablesDb;
   final Account account;
+
+  Future<List<models.Row>> listSubscriptions() async {
+    final user = await account.get();
+    final response = await tablesDb.listRows(
+      databaseId: AppwriteConfig.databaseId,
+      tableId: AppwriteConfig.subscriptionsTableId,
+      queries: [
+        Query.equal('userId', [user.$id]),
+        Query.limit(100),
+      ],
+    );
+    return response.rows;
+  }
 
   Future<models.Row> saveSubscription({
     required String provider,
