@@ -1,4 +1,5 @@
 import 'package:appwrite/appwrite.dart';
+import 'package:flutter/foundation.dart';
 
 import '../domain/auth_repository.dart';
 
@@ -62,6 +63,10 @@ class AppwriteAuthRepository implements AuthRepository {
         );
       }
     } on AppwriteException catch (error) {
+      debugPrint(
+        'WalletResQ sign-in Appwrite error: '
+        'type=${error.type}, code=${error.code}, message=${error.message}',
+      );
       switch (error.type) {
         case 'user_invalid_credentials':
         case 'user_unauthorized':
