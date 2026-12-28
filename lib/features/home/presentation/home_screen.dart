@@ -7,6 +7,7 @@ import '../../../core/routing/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../email_intelligence/data/subscription_repository.dart';
+import '../domain/dashboard_financial_summary.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -70,28 +71,18 @@ class _DashboardContent extends StatelessWidget {
               item.status.toLowerCase() == 'trial',
         )
         .toList();
-    final monthlyCommitment = active.fold<double>(
-      0,
-      (total, item) => total + item.monthlyEquivalent,
+    final financialSummary = DashboardFinancialSummary.calculate(
+      active.map(
+        (item) => SubscriptionFinancialRecord(
+          currency: item.currency,
+          amount: item.amount,
+          billingCycle: item.billingCycle,
+          status: item.status,
+          nextRenewalDate: item.nextRenewalDate,
+        ),
+      ),
+      now: now,
     );
-    final remainingThisMonth = active
-        .where(
-          (item) =>
-              item.nextRenewalDate != null &&
-              item.nextRenewalDate!.year == now.year &&
-              item.nextRenewalDate!.month == now.month &&
-              !item.nextRenewalDate!.isBefore(
-                DateTime(now.year, now.month, now.day),
-              ),
-        )
-        .fold<double>(0, (total, item) => total + (item.amount ?? 0));
-
-    final currency =
-        active
-            .map((item) => item.currency)
-            .where((value) => value.isNotEmpty)
-            .firstOrNull ??
-        'ZAR';
 
     return ListView(
       padding: AppSpacing.screenPaddingAll,
@@ -112,10 +103,7 @@ class _DashboardContent extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.lg),
         _CommitmentCard(
-          monthlyCommitment: monthlyCommitment,
-          remainingThisMonth: remainingThisMonth,
-          activeCount: active.length,
-          currency: currency,
+          summary: financialSummary,
           isDark: isDark,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -185,18 +173,9 @@ class _DashboardContent extends StatelessWidget {
 }
 
 class _CommitmentCard extends StatelessWidget {
-  const _CommitmentCard({
-    required this.monthlyCommitment,
-    required this.remainingThisMonth,
-    required this.activeCount,
-    required this.currency,
-    required this.isDark,
-  });
+  const _CommitmentCard({required this.summary, required this.isDark});
 
-  final double monthlyCommitment;
-  final double remainingThisMonth;
-  final int activeCount;
-  final String currency;
+  final DashboardFinancialSummary summary;
   final bool isDark;
 
   @override
@@ -217,39 +196,89 @@ class _CommitmentCard extends StatelessWidget {
                 letterSpacing: 1.1,
               ),
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              _money(monthlyCommitment, currency),
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: AppColors.gold,
-                fontWeight: FontWeight.w700,
+            const SizedBox(height: AppSpacing.md),
+            for (var index = 0; index < summary.currencies.length; index++) ...[
+              if (index > 0) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Divider(color: AppColors.white.withValues(alpha: 0.22)),
+                const SizedBox(height: AppSpacing.sm),
+              ],
+              _CurrencyCommitment(
+                summary: summary.currencies[index],
+                foreground: foreground,
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
+            ],
+            const SizedBox(height: AppSpacing.md),
             Divider(color: AppColors.white.withValues(alpha: 0.22)),
             const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: _Metric(
-                    label: 'Remaining this month',
-                    value: _money(remainingThisMonth, currency),
-                    color: foreground,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _Metric(
-                    label: 'Active subscriptions',
-                    value: '$activeCount',
-                    color: foreground,
-                  ),
-                ),
-              ],
+            _Metric(
+              label: 'Active subscriptions',
+              value: '${summary.activeSubscriptionCount}',
+              color: foreground,
             ),
+            if (summary.incompleteMonthlyCommitmentCount > 0 ||
+                summary.incompleteRemainingCount > 0) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Some totals are incomplete because ${summary.incompleteMonthlyCommitmentCount} subscription(s) need an amount or supported billing cycle, and ${summary.incompleteRemainingCount} upcoming payment(s) need an amount.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: AppColors.white.withValues(alpha: 0.78),
+                ),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CurrencyCommitment extends StatelessWidget {
+  const _CurrencyCommitment({
+    required this.summary,
+    required this.foreground,
+  });
+
+  final CurrencyFinancialSummary summary;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final currencyLabel = summary.currency == 'UNKNOWN'
+        ? 'Currency not set'
+        : summary.currency;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          currencyLabel,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: AppColors.gold,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Expanded(
+              child: _Metric(
+                label: 'Monthly commitment',
+                value: _money(summary.monthlyCommitment, summary.currency),
+                color: foreground,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: _Metric(
+                label: 'Remaining this month',
+                value: _money(summary.remainingThisMonth, summary.currency),
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
