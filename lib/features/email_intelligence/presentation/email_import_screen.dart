@@ -1,27 +1,57 @@
+import 'package:appwrite/appwrite.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/appwrite_providers.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../data/subscription_repository.dart';
 import '../domain/subscription_email_parser.dart';
 
-class EmailImportScreen extends StatefulWidget {
+final subscriptionRepositoryProvider = Provider<SubscriptionRepository>((ref) {
+  return SubscriptionRepository(
+    tablesDb: ref.watch(appwriteTablesDbProvider),
+    account: ref.watch(appwriteAccountProvider),
+  );
+});
+
+class EmailImportScreen extends ConsumerStatefulWidget {
   const EmailImportScreen({super.key});
 
   @override
-  State<EmailImportScreen> createState() => _EmailImportScreenState();
+  ConsumerState<EmailImportScreen> createState() => _EmailImportScreenState();
 }
 
-class _EmailImportScreenState extends State<EmailImportScreen> {
+class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
   final _senderController = TextEditingController();
   final _subjectController = TextEditingController();
   final _bodyController = TextEditingController();
+  final _providerController = TextEditingController();
+  final _planController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _currencyController = TextEditingController();
+  final _cycleController = TextEditingController();
+  final _dateController = TextEditingController();
+  final _eventController = TextEditingController();
+  final _statusController = TextEditingController();
+
   final _parser = const SubscriptionEmailParser();
   ParsedEmailIntelligence? _result;
+  bool _isSaving = false;
+  bool _hasSaved = false;
 
   @override
   void dispose() {
     _senderController.dispose();
     _subjectController.dispose();
     _bodyController.dispose();
+    _providerController.dispose();
+    _planController.dispose();
+    _amountController.dispose();
+    _currencyController.dispose();
+    _cycleController.dispose();
+    _dateController.dispose();
+    _eventController.dispose();
+    _statusController.dispose();
     super.dispose();
   }
 
@@ -33,41 +63,117 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
       );
       return;
     }
+
+    final parsed = _parser.parse(
+      sender: _senderController.text.trim().isEmpty
+          ? null
+          : _senderController.text.trim(),
+      subject: _subjectController.text,
+      body: _bodyController.text,
+    );
+
     setState(() {
-      _result = _parser.parse(
-        sender: _senderController.text.trim().isEmpty
-            ? null
-            : _senderController.text.trim(),
-        subject: _subjectController.text,
-        body: _bodyController.text,
-      );
+      _result = parsed;
+      _hasSaved = false;
+      _providerController.text = parsed.provider ?? '';
+      _planController.text = parsed.planName ?? '';
+      _amountController.text = parsed.amount?.toStringAsFixed(2) ?? '';
+      _currencyController.text = parsed.currency ?? '';
+      _cycleController.text = parsed.billingCycle == BillingCycle.unknown
+          ? ''
+          : parsed.billingCycle.name;
+      _dateController.text = parsed.nextRenewalDate == null
+          ? ''
+          : _dateOnly(parsed.nextRenewalDate!);
+      _eventController.text = parsed.eventType.name;
+      _statusController.text = _defaultStatus(parsed.eventType);
     });
   }
 
-  String _eventLabel(EmailEventType event) => switch (event) {
-    EmailEventType.subscriptionStarted => 'Subscription started',
-    EmailEventType.trialStarted => 'Free trial started',
-    EmailEventType.renewal => 'Renewal',
-    EmailEventType.paymentFailed => 'Payment failed',
-    EmailEventType.refund => 'Refund',
-    EmailEventType.cancellation => 'Cancellation',
-    EmailEventType.planChanged => 'Plan changed',
-    EmailEventType.priceChanged => 'Price changed',
-    EmailEventType.unknown => 'Not identified',
+  String _dateOnly(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  String _defaultStatus(EmailEventType event) => switch (event) {
+    EmailEventType.paymentFailed => 'payment_failed',
+    EmailEventType.refund => 'refunded',
+    EmailEventType.cancellation => 'cancelled',
+    _ => 'active',
   };
 
-  String _cycleLabel(BillingCycle cycle) => switch (cycle) {
-    BillingCycle.weekly => 'Weekly',
-    BillingCycle.monthly => 'Monthly',
-    BillingCycle.quarterly => 'Quarterly',
-    BillingCycle.yearly => 'Yearly',
-    BillingCycle.unknown => 'Not identified',
-  };
+  Future<void> _confirmAndSave() async {
+    if (_isSaving) return;
+
+    final provider = _providerController.text.trim();
+    final cycle = _cycleController.text.trim().toLowerCase();
+    final event = _eventController.text.trim();
+    final status = _statusController.text.trim();
+    final amountText = _amountController.text.trim();
+    final dateText = _dateController.text.trim();
+    final amount = amountText.isEmpty ? null : double.tryParse(amountText);
+    final date = dateText.isEmpty ? null : DateTime.tryParse(dateText);
+
+    const cycles = {'weekly', 'monthly', 'quarterly', 'yearly'};
+    if (provider.isEmpty ||
+        !cycles.contains(cycle) ||
+        event.isEmpty ||
+        status.isEmpty ||
+        (amountText.isNotEmpty &&
+            (amount == null || !amount.isFinite || amount < 0)) ||
+        (dateText.isNotEmpty && date == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please check the provider, billing cycle, amount and renewal date.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      await ref.read(subscriptionRepositoryProvider).saveSubscription(
+        provider: provider,
+        planName: _planController.text,
+        amount: amount,
+        currency: _currencyController.text,
+        billingCycle: cycle,
+        nextRenewalDate: date,
+        eventType: event,
+        status: status,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _hasSaved = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Subscription saved securely.')),
+      );
+    } on AppwriteException catch (error) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error.code == 401 || error.code == 403
+                ? 'WalletResQ could not access this subscription. Please sign in again or check table permissions.'
+                : 'We could not save this subscription. Please try again.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('We could not save this subscription. Please try again.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final result = _result;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Import an email')),
       body: SafeArea(
@@ -77,13 +183,10 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
             child: ListView(
               padding: AppSpacing.screenPaddingAll,
               children: [
-                Text(
-                  'Paste a subscription email',
-                  style: theme.textTheme.headlineSmall,
-                ),
+                Text('Paste a subscription email', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'WalletResQ will look for the provider, price, billing cycle, renewal date and email event. You stay in control of what happens next.',
+                  'WalletResQ extracts subscription details on your device. Review and correct every field before saving.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -100,10 +203,7 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: _subjectController,
-                  decoration: const InputDecoration(
-                    labelText: 'Email subject',
-                    hintText: 'Your subscription is renewing',
-                  ),
+                  decoration: const InputDecoration(labelText: 'Email subject'),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
@@ -124,10 +224,12 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                 ),
                 if (result != null) ...[
                   const SizedBox(height: AppSpacing.xl),
-                  Text('Extraction preview', style: theme.textTheme.titleLarge),
+                  Text('Review & confirm', style: theme.textTheme.titleLarge),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Check these details carefully. The parser can make mistakes.',
+                    result.requiresReview
+                        ? 'Some details were uncertain. Correct the fields below before saving.'
+                        : 'Check that every detail is correct. Nothing is saved until you confirm.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -137,46 +239,25 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                     child: Padding(
                       padding: AppSpacing.cardPadding,
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _detail(context, 'Provider', result.provider ?? 'Not identified'),
-                          _detail(context, 'Email subject', result.planName ?? 'Not identified'),
-                          _detail(
-                            context,
+                          _field(_providerController, 'Provider *'),
+                          _field(_planController, 'Plan name'),
+                          _field(
+                            _amountController,
                             'Amount',
-                            result.amount == null
-                                ? 'Not identified'
-                                : '${result.currency ?? ''} ${result.amount!.toStringAsFixed(2)}',
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           ),
-                          _detail(context, 'Billing cycle', _cycleLabel(result.billingCycle)),
-                          _detail(
-                            context,
-                            'Next renewal',
-                            result.nextRenewalDate == null
-                                ? 'Not identified'
-                                : MaterialLocalizations.of(context).formatMediumDate(result.nextRenewalDate!),
-                          ),
-                          _detail(context, 'Email event', _eventLabel(result.eventType)),
-                          _detail(context, 'Confidence', '${(result.confidence * 100).round()}%'),
+                          _field(_currencyController, 'Currency (e.g. ZAR)'),
+                          _field(_cycleController, 'Billing cycle * (weekly/monthly/quarterly/yearly)'),
+                          _field(_dateController, 'Next renewal date (YYYY-MM-DD)'),
+                          _field(_eventController, 'Email event *'),
+                          _field(_statusController, 'Subscription status *'),
                           const SizedBox(height: AppSpacing.sm),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: result.requiresReview
-                                  ? theme.colorScheme.errorContainer
-                                  : theme.colorScheme.primaryContainer,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                          Align(
+                            alignment: Alignment.centerLeft,
                             child: Text(
-                              result.requiresReview
-                                  ? 'Manual review required: some details are missing or uncertain.'
-                                  : 'Extraction looks reasonably complete. Please verify every detail.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: result.requiresReview
-                                    ? theme.colorScheme.onErrorContainer
-                                    : theme.colorScheme.onPrimaryContainer,
-                              ),
+                              'Source: Manual email import',
+                              style: theme.textTheme.bodySmall,
                             ),
                           ),
                         ],
@@ -184,14 +265,31 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
+                  FilledButton.icon(
+                    onPressed: _isSaving || _hasSaved ? null : _confirmAndSave,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.check_circle_outline),
+                    label: Text(_hasSaved ? 'Saved' : 'Confirm & save subscription'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   OutlinedButton.icon(
-                    onPressed: () => setState(() => _result = null),
+                    onPressed: _isSaving
+                        ? null
+                        : () => setState(() {
+                              _result = null;
+                              _hasSaved = false;
+                            }),
                     icon: const Icon(Icons.edit_outlined),
                     label: const Text('Edit email and analyse again'),
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Nothing has been saved. Subscription review and secure saving will be added in the next step.',
+                    'Only the extracted subscription details are stored. The pasted email body is not uploaded.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -206,32 +304,17 @@ class _EmailImportScreenState extends State<EmailImportScreen> {
     );
   }
 
-  Widget _detail(BuildContext context, String label, String value) {
-    final theme = Theme.of(context);
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboardType,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(labelText: label),
       ),
     );
   }
