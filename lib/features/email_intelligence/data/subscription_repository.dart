@@ -5,13 +5,12 @@ import '../../../core/config/appwrite_config.dart';
 
 class SubscriptionRepository {
   SubscriptionRepository({
-    required TablesDB tablesDb,
-    required Account account,
-  }) : _tablesDb = tablesDb,
-       _account = account;
+    required this.tablesDb,
+    required this.account,
+  });
 
-  final TablesDB _tablesDb;
-  final Account _account;
+  final TablesDB tablesDb;
+  final Account account;
 
   Future<models.Row> saveSubscription({
     required String provider,
@@ -23,10 +22,10 @@ class SubscriptionRepository {
     required String eventType,
     required String status,
   }) async {
-    final user = await _account.get();
+    final user = await account.get();
     final userId = user.$id;
 
-    return _tablesDb.createRow(
+    return tablesDb.createRow(
       databaseId: AppwriteConfig.databaseId,
       tableId: AppwriteConfig.subscriptionsTableId,
       rowId: ID.unique(),
