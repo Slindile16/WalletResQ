@@ -27,3 +27,6 @@ doc/api/
 
 .flutter-plugins
 .flutter-plugins-dependencies
+
+# Allow WalletResQ Appwrite function entrypoint
+!appwrite/functions/walletresq-gmail-oauth/index.js
