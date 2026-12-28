@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../features/authentication/presentation/create_account_screen.dart';
 import '../../features/authentication/presentation/email_verification_screen.dart';
 import '../../features/email_intelligence/presentation/email_import_screen.dart';
+import '../../features/home/presentation/home_screen.dart';
+import '../../features/authentication/presentation/sign_in_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/splash/presentation/splash_screen.dart';
@@ -15,6 +17,7 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String createAccount = '/create-account';
   static const String signIn = '/sign-in';
+  static const String home = '/home';
   static const String emailVerification = '/email-verification';
   static const String emailImport = '/email-import';
   static const String terms = '/terms';
@@ -50,10 +53,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.signIn,
         name: 'signIn',
-        builder: (context, state) => const RoutePlaceholderScreen(
-          title: 'Sign in',
-          message: 'Authentication and sign-in will be implemented in the next Phase 2 milestone.',
-        ),
+        builder: (context, state) => const SignInScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.home,
+        name: 'home',
+        builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
         path: AppRoutes.emailVerification,
