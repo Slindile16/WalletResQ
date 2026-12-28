@@ -107,13 +107,21 @@ class _DashboardContent extends StatelessWidget {
           isDark: isDark,
         ),
         const SizedBox(height: AppSpacing.lg),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Text('Upcoming payments', style: theme.textTheme.titleLarge),
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
           children: [
-            Text('Upcoming payments', style: theme.textTheme.titleLarge),
-            TextButton(
+            OutlinedButton.icon(
+              onPressed: () => context.push(AppRoutes.subscriptions),
+              icon: const Icon(Icons.manage_accounts_outlined),
+              label: const Text('Manage'),
+            ),
+            TextButton.icon(
               onPressed: () => context.push(AppRoutes.emailImport),
-              child: const Text('Add subscription'),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add subscription'),
             ),
           ],
         ),
