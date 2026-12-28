@@ -5,6 +5,7 @@ import '../../features/authentication/presentation/create_account_screen.dart';
 import '../../features/authentication/presentation/email_verification_screen.dart';
 import '../../features/email_intelligence/presentation/email_import_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/subscriptions/presentation/subscription_management_screen.dart';
 import '../../features/authentication/presentation/sign_in_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
@@ -20,6 +21,7 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String emailVerification = '/email-verification';
   static const String emailImport = '/email-import';
+  static const String subscriptions = '/subscriptions';
   static const String terms = '/terms';
   static const String privacy = '/privacy';
 }
@@ -75,6 +77,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             initialMessage: args['message'] as String?,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.subscriptions,
+        name: 'subscriptions',
+        builder: (context, state) => const SubscriptionManagementScreen(),
       ),
       GoRoute(
         path: AppRoutes.emailImport,
