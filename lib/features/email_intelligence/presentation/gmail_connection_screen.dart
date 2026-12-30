@@ -46,11 +46,18 @@ class _GmailConnectionScreenState
     required String path,
     required enums.ExecutionMethod method,
   }) async {
+    final jwt = await Account(
+      ref.read(appwriteClientProvider),
+    ).createJWT();
+
     final execution = await _functions.createExecution(
       functionId: _functionId,
       path: path,
       method: method,
       xasync: false,
+      headers: {
+        'x-appwrite-user-jwt': jwt.jwt,
+      },
     );
 
     if (execution.responseStatusCode < 200 ||
