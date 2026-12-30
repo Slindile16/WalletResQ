@@ -60,9 +60,7 @@ function createAdminClient(req) {
   // The callback is opened by Google's browser redirect on the function
   // domain, not by an authenticated Appwrite SDK call. Use a dedicated,
   // least-privilege server key for database access on that public callback.
-  const apiKey =
-    process.env.APPWRITE_SERVER_API_KEY ??
-    header(req, 'x-appwrite-key');
+  const apiKey = process.env.APPWRITE_SERVER_API_KEY;
 
   if (!endpoint || !projectId || !apiKey) {
     throw new Error('Function server credentials are unavailable.');
