@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/authentication/presentation/create_account_screen.dart';
 import '../../features/authentication/presentation/email_verification_screen.dart';
 import '../../features/email_intelligence/presentation/email_import_screen.dart';
+import '../../features/email_intelligence/presentation/gmail_connection_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/subscriptions/presentation/subscription_management_screen.dart';
 import '../../features/authentication/presentation/sign_in_screen.dart';
@@ -21,13 +22,12 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String emailVerification = '/email-verification';
   static const String emailImport = '/email-import';
+  static const String gmailConnection = '/gmail-connection';
   static const String subscriptions = '/subscriptions';
   static const String terms = '/terms';
   static const String privacy = '/privacy';
 }
 
-/// Simple root router provider. Feature routes will be added incrementally
-/// as authentication and main app shells are built.
 final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
@@ -87,6 +87,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.emailImport,
         name: 'emailImport',
         builder: (context, state) => const EmailImportScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.gmailConnection,
+        name: 'gmailConnection',
+        builder: (context, state) => const GmailConnectionScreen(),
       ),
       GoRoute(
         path: AppRoutes.terms,
