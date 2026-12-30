@@ -147,6 +147,18 @@ class _DashboardContent extends StatelessWidget {
         ],
         const SizedBox(height: AppSpacing.lg),
         Card(
+          child: ListTile(
+            leading: const Icon(Icons.mail_outline),
+            title: const Text('Connect Gmail'),
+            subtitle: const Text(
+              'Find subscription emails with read-only access.',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(AppRoutes.gmailConnection),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Card(
           child: Padding(
             padding: AppSpacing.cardPadding,
             child: Row(
