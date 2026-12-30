@@ -47,12 +47,15 @@ Do not expose this table to guest or all-user reads. The encrypted token must on
 - Build command: `npm install`
 - Execute access: Any (the function checks the authenticated Appwrite user JWT itself)
 - Scopes: `rows.read`, `rows.write`
-- Environment variables already configured in Appwrite:
+- Function environment variables required in Appwrite:
   - `GOOGLE_CLIENT_ID`
-  - `GOOGLE_CLIENT_SECRET`
-  - `TOKEN_ENCRYPTION_KEY`
+  - `GOOGLE_CLIENT_SECRET` (Secret)
+  - `TOKEN_ENCRYPTION_KEY` (Secret; Base64-encoded 32-byte key)
+  - `APPWRITE_SERVER_API_KEY` (Secret; dedicated API key with only `rows.read` and `rows.write` scopes)
 
-Never put any of these secrets in Flutter, Git, logs, or support messages.
+The server API key is used by the public Google callback because that browser redirect does not carry an Appwrite function execution key. Never put any of these secrets in Flutter, Git, logs, or support messages.
+
+After changing function environment variables, create a new deployment so the updated values are available to the running function.
 
 ## Google OAuth client
 
