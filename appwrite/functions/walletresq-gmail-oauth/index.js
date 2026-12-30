@@ -279,7 +279,24 @@ async function handleOAuthCallback(req) {
     return html('Google could not complete the connection. Please try again.', 400);
   }
 
-  const grantedScopes = String(tokens.scope ?? '').split(/\s+/);
+  // Google may omit scope when the granted scopes exactly match the request.
+  // Verify the access token directly in that case.
+  let grantedScopeValue = tokens.scope;
+  if (!grantedScopeValue) {
+    const tokenInfoResponse = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(tokens.access_token)}`,
+    );
+    const tokenInfo = await tokenInfoResponse.json();
+    if (
+      !tokenInfoResponse.ok ||
+      tokenInfo.aud !== process.env.GOOGLE_CLIENT_ID
+    ) {
+      return html('Google could not verify the granted permissions. Please try again.', 400);
+    }
+    grantedScopeValue = tokenInfo.scope;
+  }
+
+  const grantedScopes = String(grantedScopeValue ?? '').split(/\\s+/);
   if (!grantedScopes.includes(GMAIL_READONLY_SCOPE)) {
     return html('Gmail read-only permission was not granted. No connection was saved.', 403);
   }
