@@ -139,6 +139,10 @@ function encryptRefreshToken(refreshToken) {
 
 async function startOAuth(req) {
   const user = await requireUser(req);
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    throw new Error('Google OAuth credentials are not configured.');
+  }
+
   const tables = getTables(req);
   const state = randomBytes(32).toString('base64url');
   const stateHash = createHash('sha256').update(state).digest('hex');
@@ -166,10 +170,6 @@ async function startOAuth(req) {
     prompt: 'consent select_account',
     state,
   });
-
-  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
-    throw new Error('Google OAuth credentials are not configured.');
-  }
 
   return json({
     success: true,
@@ -297,7 +297,7 @@ async function handleOAuthCallback(req) {
     grantedScopeValue = tokenInfo.scope;
   }
 
-  const grantedScopes = String(grantedScopeValue ?? '').split(/\\s+/);
+  const grantedScopes = String(grantedScopeValue ?? '').split(/\s+/);
   if (!grantedScopes.includes(GMAIL_READONLY_SCOPE)) {
     return html('Gmail read-only permission was not granted. No connection was saved.', 403);
   }
